@@ -131,8 +131,7 @@ class ButterworthLP : public Butterworth<k_channels, TUIParams>
 
 struct CompensatedParameters : public ButterworthParameters
 {
-    float vol_comp; // Compensate for resonance-induced volume loss
-    float fb_amount; // feedback
+    float vol_comp;
 };
 
 template <int k_channels, typename TUIParams, typename TFilterParams = ButterworthParameters>

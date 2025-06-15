@@ -73,8 +73,8 @@ void Butterworth<k_channels, TUIParams>::prepare_parameters(const TUIParams& par
     // Resonance response
     this->params->res = params.p_resonance;
 
-    // Base Q of 0.707 (Butterworth) plus resonance (clamped for stability)
-    this->params->Q = M_SQRT1_2 + fminf(this->params->res, 10.f);
+    // Base Q of 0.707 plus resonance
+    this->params->Q = M_SQRT1_2 + this->params->res;
 }
 
 template <int k_channels, typename TUIParams>
@@ -133,27 +133,27 @@ void ButterworthHP<k_channels, TUIParams>::process_channel_frame(FeedbackLine& s
 template <int k_channels, typename TUIParams>
 NormalCoefficients ButterworthHP<k_channels, TUIParams>::prepare_coefficients()
 {
-    // Professional state variable filter approach with proper frequency scaling
-    const float nyquist = this->sample_rate * 0.5f;
-    const float freq = fminf(this->params->cutoff, nyquist * 0.99f);
+    // Pre-warped bilinear transform - same topology as lowpass but for highpass
+    const float w = tanf(M_PI * this->params->cutoff / this->sample_rate);
+    const float w2 = w * w;
+    const float cosw = (1.0f - w2) / (1.0f + w2);
+    const float sinw = 2.0f * w / (1.0f + w2);
+    const float alpha = sinw / (2.0f * this->params->Q);
     
-    // Frequency warping compensation for accurate response
-    const float wc = freq / nyquist;
-    const float g = tanf(M_PI * wc * 0.5f);
-    
-    // Damping factor from Q with proper scaling
-    const float k = 1.0f / this->params->Q;
-    
-    // State variable filter coefficients - corrected formulas (highpass)
-    const float denom = 1.0f + g * (g + k);
-    const float norm = 1.0f / denom;
+    // Standard RBJ highpass with pre-warped frequency
+    const float norm = 1.0f / (1.0f + alpha);
+    const float b0 = (1.0f + cosw) * 0.5f * norm;
+    const float b1 = -(1.0f + cosw) * norm;
+    const float b2 = (1.0f + cosw) * 0.5f * norm;
+    const float a1 = -2.0f * cosw * norm;
+    const float a2 = (1.0f - alpha) * norm;
     
     NormalCoefficients coeff = {
-        .a1 = 2.0f * (g * g - 1.0f) * norm,
-        .a2 = (1.0f - g * k + g * g) * norm,
-        .b0 = norm,
-        .b1 = -2.0f * norm,
-        .b2 = norm
+        .a1 = a1,
+        .a2 = a2,
+        .b0 = b0,
+        .b1 = b1,
+        .b2 = b2
     };
 
     return coeff;
@@ -205,24 +205,15 @@ void Compensated<k_channels, TUIParams, TFilterParams>::process_channel_frame(Fe
 template <int k_channels, typename TUIParams, typename TFilterParams>
 void ResCompensated<k_channels, TUIParams, TFilterParams>::prepare_parameters(const TUIParams& params)
 {
-    // Call base class first to ensure filter parameters are set
     FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, CompensatedParameters>::prepare_parameters(params);
-    
-    // Use resonance directly from UI parameters instead of base filter state
-    this->params->fb_amount = params.p_resonance * 0.24f;
-    this->params->vol_comp = 1.f + (this->params->fb_amount);
+    this->params->vol_comp = 1.f + (params.p_resonance * 0.24f);
 }
 
 template <int k_channels, typename TUIParams, typename TFilterParams>
 void FreqCompensated<k_channels, TUIParams, TFilterParams>::prepare_parameters(const TUIParams& params)
 {
     FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, CompensatedParameters>::prepare_parameters(params);
-
-    // Reduced feedback with compensation for volume loss
-    this->params->fb_amount = params.p_cutoff * 0.24f;
-    
-    // Volume compensation increases with resonance
-    this->params->vol_comp = 1.f + (this->params->fb_amount);
+    this->params->vol_comp = 1.f + (params.p_cutoff * 0.24f);
 }    
 
 template <int k_channels, typename TUIParams, typename TFilterParams>
