@@ -3,6 +3,9 @@
 
 #include "Patch.h"
 #include "ui.hpp"
+#include "fparams.hpp"
+#include "filter.hpp"
+#include "fdecorator.hpp"
 #include "butterworth.hpp"
 
 class DJFXPatch : public Patch {
@@ -15,18 +18,22 @@ class DJFXPatch : public Patch {
         ButterworthParameters* hp_butterworth_params;
         CompensatedParameters* hp_compensated_params;
         SaturatedParameters* hp_saturated_params;
+        BypassParameters* hp_bypass_params;
 
         ButterworthHP<2, FilterParameters>* hp_butterworth;
-        ResCompensated<2, FilterParameters, ButterworthParameters>* hp_compensated;
-        Saturated<2, FilterParameters, ButterworthParameters>* hp_saturated;
-        FilterBase<2, FeedbackLine, NormalCoefficients, FilterParameters, SaturatedParameters>* hp_filter;
+        ResCompensated<2, FilterParameters, ButterworthParameters, ButterworthParameters>* hp_compensated;
+        Saturated<2, FilterParameters, ButterworthParameters, CompensatedParameters>* hp_saturated;
+        Bypass<2, FilterParameters, ButterworthParameters, SaturatedParameters>* hp_bypass;
+        FilterBase<2, FeedbackLine, NormalCoefficients, FilterParameters, BypassParameters>* hp_filter;
 
         ButterworthParameters* lp_butterworth_params;
         CompensatedParameters* lp_compensated_params;
+        BypassParameters* lp_bypass_params;
 
         ButterworthLP<2, FilterParameters>* lp_butterworth;
-        FreqCompensated<2, FilterParameters, ButterworthParameters>* lp_compensated;
-        FilterBase<2, FeedbackLine, NormalCoefficients, FilterParameters, CompensatedParameters>* lp_filter;
+        FreqCompensated<2, FilterParameters, ButterworthParameters, ButterworthParameters>* lp_compensated;
+        Bypass<2, FilterParameters, ButterworthParameters, CompensatedParameters>* lp_bypass;
+        FilterBase<2, FeedbackLine, NormalCoefficients, FilterParameters, BypassParameters>* lp_filter;
 
         float frame[2];
 

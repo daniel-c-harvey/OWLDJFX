@@ -45,7 +45,7 @@ static inline float H_HP_reso(float x)
         acc += HP_H(x, bands[band][0], bands[band][1], bands[band][2], bands[band][3]);
     }
 
-    return acc;
+    return acc * 1.61f;
 }
 
 static inline float H_LP_cutoff(float p_value)
@@ -55,8 +55,8 @@ static inline float H_LP_cutoff(float p_value)
 
 static inline float H_LP_reso(float p_value)
 {
-    float cos_val = (1.f - cosf(M_PI * 2.f * p_value)) / 2.f;
-    return cos_val * cos_val * 2.5f;
+    float cos_val = (1.f - cosf(M_PI * 2.f * powf(p_value, 0.42f))) / 2.f;
+    return cos_val * cos_val * 2.f;
 }
 
 void UserParameters::setHP(float p_value)

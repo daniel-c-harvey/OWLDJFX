@@ -3,49 +3,6 @@
 #include "basicmaths.h"
 #include "butterworth.hpp"
 
-template <int k_channels, typename TFeedbackLine, typename TCoefficients, typename TUIParams, typename TFilterParams>
-inline FilterBase<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams>::FilterBase(TFilterParams *p)
-: params(p) {}
-
-template <int k_channels, typename TFeedbackLine, typename TCoefficients, typename TUIParams, typename TFilterParams, typename TDecoratorParams>
-FilterDecorator<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams, TDecoratorParams>
-::FilterDecorator(Filter<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams> *f, TDecoratorParams *p)
-: FilterBase<k_channels, TFeedbackLine, TCoefficients, TUIParams, TDecoratorParams>(p), filter_ptr(f) { }
-
-template <int k_channels, typename TFeedbackLine, typename TCoefficients, typename TUIParams, typename TFilterParams, typename TDecoratorParams>
-template <typename TBaseDecoratorParams>
-FilterDecorator<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams, TDecoratorParams>
-::FilterDecorator(FilterDecorator<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams, TBaseDecoratorParams> *fd, TDecoratorParams *p)
-: FilterBase<k_channels, TFeedbackLine, TCoefficients, TUIParams, TDecoratorParams>(p), filter_ptr(fd->filter_ptr) { }
-
-template <int k_channels, typename TFeedbackLine, typename TCoefficients, typename TUIParams, typename TFilterParams, typename TDecoratorParams>
-void FilterDecorator<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams, TDecoratorParams>::prepare_parameters(const TUIParams &params)
-{
-    this->filter_ptr->prepare_parameters(params);
-}
-
-template <int k_channels, typename TFeedbackLine, typename TCoefficients, typename TUIParams, typename TFilterParams, typename TDecoratorParams>
-TCoefficients FilterDecorator<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams, TDecoratorParams>::prepare_coefficients()
-{
-    return filter_ptr->prepare_coefficients();
-}
-
-template <int k_channels, typename TFeedbackLine, typename TCoefficients, typename TUIParams, typename TFilterParams, typename TDecoratorParams>
-void FilterDecorator<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams, TDecoratorParams>::process_frame(const TCoefficients &coeff, const float x[k_channels], float y[k_channels])
-{
-    // Handle channel iteration here to ensure virtual dispatch through decorator chain
-    for (uint16_t channel = 0; channel < k_channels; channel++) {
-        this->process_channel_frame(this->filter_ptr->state[channel], coeff, x[channel], y[channel]);
-    }
-    
-}
-
-template <int k_channels, typename TFeedbackLine, typename TCoefficients, typename TUIParams, typename TFilterParams, typename TDecoratorParams>
-void FilterDecorator<k_channels, TFeedbackLine, TCoefficients, TUIParams, TFilterParams, TDecoratorParams>::process_channel_frame(TFeedbackLine &state, const TCoefficients &coeff, const float &x, float &y)
-{
-    this->filter_ptr->process_channel_frame(state, coeff, x, y);
-}
-
 template <int k_channels, typename TUIParams>
 Butterworth<k_channels, TUIParams>::Butterworth(const uint32_t& p_sample_rate, ButterworthParameters *p_params)
 : Filter<k_channels, FeedbackLine, NormalCoefficients, TUIParams, ButterworthParameters>(p_params), sample_rate(p_sample_rate) 
@@ -77,16 +34,16 @@ void Butterworth<k_channels, TUIParams>::prepare_parameters(const TUIParams& par
     this->params->Q = M_SQRT1_2 + this->params->res;
 }
 
-template <int k_channels, typename TUIParams>
-void Butterworth<k_channels, TUIParams>::process_frame(const NormalCoefficients& coeff, 
-                                              const float x[k_channels], 
-                                              float y[k_channels])
-{
-    for (uint16_t channel = 0; channel < k_channels; channel++)
-    {
-        this->process_channel_frame(this->state[channel], coeff, x[channel], y[channel]);
-    }
-}
+// template <int k_channels, typename TUIParams>
+// void Butterworth<k_channels, TUIParams>::process_frame(const NormalCoefficients& coeff, 
+//                                               const float x[k_channels], 
+//                                               float y[k_channels])
+// {
+//     for (uint16_t channel = 0; channel < k_channels; channel++)
+//     {
+//         this->process_channel_frame(this->state[channel], coeff, x[channel], y[channel]);
+//     }
+// }
 
 template <int k_channels, typename TUIParams>
 void Butterworth<k_channels, TUIParams>::process_channel_frame(FeedbackLine& state,
@@ -95,21 +52,28 @@ void Butterworth<k_channels, TUIParams>::process_channel_frame(FeedbackLine& sta
                                                                float& y)
 {
     this->filter(state, coeff, x, y);
-    
+    this->update_feedback(state, coeff, x, y);
+}
+
+template <int k_channels, typename TUIParams>
+void Butterworth<k_channels, TUIParams>::filter(FeedbackLine &state, const NormalCoefficients &coeff, const float &x, float &y)
+{
+    // debugMessage("Butterworth::filter");
+    // Direct Form I biquad - matches Audio EQ Cookbook exactly
+    y = coeff.b0 * x + coeff.b1 * state.x[0] + coeff.b2 * state.x[1] 
+        - coeff.a1 * state.y[0] - coeff.a2 * state.y[1];
+}
+
+template <int k_channels, typename TUIParams>
+void Butterworth<k_channels, TUIParams>::update_feedback(FeedbackLine& state, const NormalCoefficients& coeff, const float& x, float& y)
+{
+    debugMessage("State x[0], x[1], y[0]: ", state.x[0], state.x[1], state.y[0]);
     // Update feedback state
     state.x[1] = state.x[0];
     state.x[0] = x;
     state.y[1] = state.y[0];
     state.y[0] = y;
     state.fb = y;
-}
-
-template <int k_channels, typename TUIParams>
-void Butterworth<k_channels, TUIParams>::filter(FeedbackLine &state, const NormalCoefficients &coeff, const float &x, float &y)
-{
-    // Direct Form I biquad - matches Audio EQ Cookbook exactly
-    y = coeff.b0 * x + coeff.b1 * state.x[0] + coeff.b2 * state.x[1] 
-        - coeff.a1 * state.y[0] - coeff.a2 * state.y[1];
 }
 
 template <int k_channels, typename TUIParams>
@@ -190,46 +154,4 @@ NormalCoefficients ButterworthLP<k_channels, TUIParams>::prepare_coefficients()
     };
 
     return coeff;
-}
-
-template <int k_channels, typename TUIParams, typename TFilterParams>
-void Compensated<k_channels, TUIParams, TFilterParams>::process_channel_frame(FeedbackLine &state, 
-                                                                  const NormalCoefficients &coeff,
-                                                                  const float& x, 
-                                                                  float& y)
-{
-    FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, CompensatedParameters>::process_channel_frame(state, coeff, x, y);
-    y *= this->params->vol_comp;
-}
-
-template <int k_channels, typename TUIParams, typename TFilterParams>
-void ResCompensated<k_channels, TUIParams, TFilterParams>::prepare_parameters(const TUIParams& params)
-{
-    FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, CompensatedParameters>::prepare_parameters(params);
-    this->params->vol_comp = 1.f + (params.p_resonance * 0.24f);
-}
-
-template <int k_channels, typename TUIParams, typename TFilterParams>
-void FreqCompensated<k_channels, TUIParams, TFilterParams>::prepare_parameters(const TUIParams& params)
-{
-    FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, CompensatedParameters>::prepare_parameters(params);
-    this->params->vol_comp = 1.f + (params.p_cutoff * 0.24f);
-}    
-
-template <int k_channels, typename TUIParams, typename TFilterParams>
-void Saturated<k_channels, TUIParams, TFilterParams>::prepare_parameters(const TUIParams& params)
-{
-    FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, SaturatedParameters>::prepare_parameters(params);
-
-   // Subtle drive based on resonance - much gentler
-    this->params->drive = 1.f + this->params->res * 0.3f * powf(params.p_cutoff, 2.f);
-}
-
-template <int k_channels, typename TUIParams, typename TFilterParams>
-void Saturated<k_channels, TUIParams, TFilterParams>::process_channel_frame(FeedbackLine &state, const NormalCoefficients &coeff, const float &x, float &y)
-{    
-    FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, SaturatedParameters>::process_channel_frame(state, coeff, x, y);
-
-    // Apply gentle saturation for musical character
-    y = audio_saturate(y * this->params->drive) * (1.f / this->params->drive);
 }

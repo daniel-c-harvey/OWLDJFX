@@ -10,18 +10,22 @@ DJFXPatch::DJFXPatch()
     hp_butterworth_params = new ButterworthParameters();
     hp_compensated_params = new CompensatedParameters();
     hp_saturated_params = new SaturatedParameters();
+    hp_bypass_params = new BypassParameters(0.1f, 0.05f, BypassMode::BYPASS_BELOW_THRESHOLD);
 
     hp_butterworth = new ButterworthHP<2, FilterParameters>(k_samplerate, hp_butterworth_params);
-    hp_compensated = new ResCompensated<2, FilterParameters, ButterworthParameters>(hp_butterworth, hp_compensated_params);
-    hp_saturated = new Saturated<2, FilterParameters, ButterworthParameters>(hp_compensated, hp_saturated_params);
-    hp_filter = hp_saturated;
+    hp_compensated = new ResCompensated<2, FilterParameters, ButterworthParameters, ButterworthParameters>(hp_butterworth, hp_compensated_params);
+    hp_saturated = new Saturated<2, FilterParameters, ButterworthParameters, CompensatedParameters>(hp_compensated, hp_saturated_params);
+    hp_bypass = new Bypass<2, FilterParameters, ButterworthParameters, SaturatedParameters>(hp_saturated, hp_bypass_params);
+    hp_filter = hp_bypass;
 
     lp_butterworth_params = new ButterworthParameters();
     lp_compensated_params = new CompensatedParameters();
+    lp_bypass_params = new BypassParameters(0.9f, 0.05f, BypassMode::BYPASS_ABOVE_THRESHOLD);
 
     lp_butterworth = new ButterworthLP<2, FilterParameters>(k_samplerate, lp_butterworth_params);
-    lp_compensated = new FreqCompensated<2, FilterParameters, ButterworthParameters>(lp_butterworth, lp_compensated_params);
-    lp_filter = lp_compensated;
+    lp_compensated = new FreqCompensated<2, FilterParameters, ButterworthParameters, ButterworthParameters>(lp_butterworth, lp_compensated_params);
+    lp_bypass = new Bypass<2, FilterParameters, ButterworthParameters, CompensatedParameters>(lp_compensated, lp_bypass_params);
+    lp_filter = lp_bypass;
 
     registerParameter(PARAMETER_A, "HighPass");
     registerParameter(PARAMETER_B, "LowPass");
@@ -35,13 +39,17 @@ DJFXPatch::~DJFXPatch()
     delete hp_butterworth;
     delete hp_compensated;
     delete hp_saturated;
+    delete hp_bypass;
     delete hp_butterworth_params;
     delete hp_compensated_params;
     delete hp_saturated_params;
+    delete hp_bypass_params;
     delete lp_butterworth;
     delete lp_compensated;
+    delete lp_bypass;
     delete lp_butterworth_params;
     delete lp_compensated_params;
+    delete lp_bypass_params;
 }
 
 void DJFXPatch::processAudio(AudioBuffer &buffer)
@@ -50,10 +58,10 @@ void DJFXPatch::processAudio(AudioBuffer &buffer)
     uparams->setLP(getParameterValue(PARAMETER_B));
 
     hp_filter->prepare_parameters(uparams->getHPParams());
-    lp_filter->prepare_parameters(uparams->getLPParams());
+    // lp_filter->prepare_parameters(uparams->getLPParams());
 
     NormalCoefficients hp_coeff = hp_filter->prepare_coefficients();
-    NormalCoefficients lp_coeff = lp_filter->prepare_coefficients();
+    // NormalCoefficients lp_coeff = lp_filter->prepare_coefficients();
 
     FloatArray left = buffer.getSamples(LEFT_CHANNEL);
     FloatArray right = buffer.getSamples(RIGHT_CHANNEL);
@@ -64,7 +72,7 @@ void DJFXPatch::processAudio(AudioBuffer &buffer)
         frame[1] = right[frame_index];
 
         hp_filter->process_frame(hp_coeff, frame, frame);
-        lp_filter->process_frame(lp_coeff, frame, frame);
+        // lp_filter->process_frame(lp_coeff, frame, frame);
 
         left[frame_index] = frame[0];
         right[frame_index] = frame[1];
