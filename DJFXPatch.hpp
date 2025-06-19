@@ -7,6 +7,7 @@
 #include "filter.hpp"
 #include "fdecorator.hpp"
 #include "butterworth.hpp"
+#include "limiter.hpp"
 
 class DJFXPatch : public Patch {
     private:
@@ -34,6 +35,8 @@ class DJFXPatch : public Patch {
         FreqCompensated<2, FilterParameters, ButterworthParameters, ButterworthParameters>* lp_compensated;
         Bypass<2, FilterParameters, ButterworthParameters, CompensatedParameters>* lp_bypass;
         FilterBase<2, FeedbackLine, NormalCoefficients, FilterParameters, BypassParameters>* lp_filter;
+
+        Limiter* limiter;
 
         float frame[2];
 
