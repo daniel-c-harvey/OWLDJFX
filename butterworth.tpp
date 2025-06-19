@@ -34,17 +34,6 @@ void Butterworth<k_channels, TUIParams>::prepare_parameters(const TUIParams& par
     this->params->Q = M_SQRT1_2 + this->params->res;
 }
 
-// template <int k_channels, typename TUIParams>
-// void Butterworth<k_channels, TUIParams>::process_frame(const NormalCoefficients& coeff, 
-//                                               const float x[k_channels], 
-//                                               float y[k_channels])
-// {
-//     for (uint16_t channel = 0; channel < k_channels; channel++)
-//     {
-//         this->process_channel_frame(this->state[channel], coeff, x[channel], y[channel]);
-//     }
-// }
-
 template <int k_channels, typename TUIParams>
 void Butterworth<k_channels, TUIParams>::process_channel_frame(FeedbackLine& state,
                                                                const NormalCoefficients& coeff,
@@ -67,7 +56,7 @@ void Butterworth<k_channels, TUIParams>::filter(FeedbackLine &state, const Norma
 template <int k_channels, typename TUIParams>
 void Butterworth<k_channels, TUIParams>::update_feedback(FeedbackLine& state, const NormalCoefficients& coeff, const float& x, float& y)
 {
-    debugMessage("State x[0], x[1], y[0]: ", state.x[0], state.x[1], state.y[0]);
+    // debugMessage("State x[0], x[1], y[0]: ", state.x[0], state.x[1], state.y[0]);
     // Update feedback state
     state.x[1] = state.x[0];
     state.x[0] = x;

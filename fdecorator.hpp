@@ -4,6 +4,81 @@
 #include "filter.hpp"
 #include "fparams.hpp"
 
+/**************************************************/
+/* Parameters                                     */
+/**************************************************/
+struct CompensatedParameters : public ButterworthParameters
+{
+    float vol_comp;
+};
+
+enum BypassMode
+{
+    BYPASS_ABOVE_THRESHOLD,
+    BYPASS_BELOW_THRESHOLD
+};
+
+enum BypassState
+{
+    BYPASSED,
+    BLEND,
+    ACTIVE
+};
+
+struct BypassParameters : public ButterworthParameters
+{
+    BypassParameters(float threshold, float range, BypassMode mode = BYPASS_ABOVE_THRESHOLD) : threshold(threshold), range(range), mode(mode) {}
+    
+    const float threshold;
+    const float range;
+    const BypassMode mode;
+    
+    BypassState state;
+    float blend; // amount of filtered signal compared to original signal [0.0, 1.0]
+
+    virtual void prepare(const float& p_amount)
+    {
+        float range_upper = this->threshold + this->range;
+        float range_lower = this->threshold - this->range;
+
+    if (this->mode == BYPASS_ABOVE_THRESHOLD && p_amount > range_upper ||
+        this->mode == BYPASS_BELOW_THRESHOLD && p_amount < range_lower)
+    {
+        this->state = BYPASSED;
+        debugMessage("BYPASSED cutoff,range, threshold: ", p_amount, this->range, this->threshold);
+    }
+    else if (this->mode == BYPASS_ABOVE_THRESHOLD && p_amount < range_lower ||
+             this->mode == BYPASS_BELOW_THRESHOLD && p_amount > range_upper)
+    {
+        this->state = ACTIVE;
+        debugMessage("ACTIVE cutoff, range, threshold: ", p_amount, this->range, this->threshold);
+    }
+    else
+    {
+        this->state = BLEND;
+        debugMessage("BLEND cutoff, range, threshold: ", p_amount, this->range, this->threshold);
+        if (this->mode == BYPASS_ABOVE_THRESHOLD)
+        {
+            this->blend = (p_amount - range_lower) / (range_upper - range_lower);
+        }
+        else
+        {
+            this->blend = (range_upper - p_amount) / (range_upper - range_lower);
+        }
+    }
+    }
+};
+
+struct SaturatedParameters : public BypassParameters
+{
+    SaturatedParameters(float threshold, float range, BypassMode mode = BYPASS_ABOVE_THRESHOLD) : BypassParameters(threshold, range, mode) {}
+    float drive;
+};
+
+/**************************************************/
+/* FilterDecorator                                */
+/**************************************************/
+
 template <int k_channels, typename TFeedbackLine, typename TCoefficients, typename TUIParams, typename TFilterParams, typename TDecoratorParams, typename TSuperParams>
 class FilterDecorator : public FilterBase<k_channels, TFeedbackLine, TCoefficients, TUIParams, TDecoratorParams>
 {
@@ -34,10 +109,9 @@ class FilterDecorator : public FilterBase<k_channels, TFeedbackLine, TCoefficien
         friend class FilterDecorator;
 };
 
-struct CompensatedParameters : public ButterworthParameters
-{
-    float vol_comp;
-};
+/**************************************************/
+/* Compensated                                    */
+/**************************************************/
 
 template <int k_channels, typename TUIParams, typename TFilterParams, typename TSuperParams>
 class Compensated : public FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, CompensatedParameters, TSuperParams> 
@@ -87,10 +161,9 @@ class FreqCompensated : public Compensated<k_channels, TUIParams, TFilterParams,
         void prepare_parameters(const TUIParams& params) override;
 };
 
-struct SaturatedParameters : public ButterworthParameters
-{
-    float drive;
-};
+/**************************************************/
+/* Saturated                                      */
+/**************************************************/
 
 template <int k_channels, typename TUIParams, typename TFilterParams, typename TSuperParams>
 class Saturated : public FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, SaturatedParameters, TSuperParams> 
@@ -112,30 +185,9 @@ class Saturated : public FilterDecorator<k_channels, FeedbackLine, NormalCoeffic
                                    float& y) override; 
 };
 
-enum BypassMode
-{
-    BYPASS_ABOVE_THRESHOLD,
-    BYPASS_BELOW_THRESHOLD
-};
-
-enum BypassState
-{
-    BYPASSED,
-    BLEND,
-    ACTIVE
-};
-
-struct BypassParameters : public ButterworthParameters
-{
-    BypassParameters(float threshold, float range, BypassMode mode = BYPASS_ABOVE_THRESHOLD) : threshold(threshold), range(range), mode(mode) {}
-    
-    const float threshold;
-    const float range;
-    const BypassMode mode;
-    
-    BypassState state;
-    float blend; // amount of filtered signal compared to original signal [0.0, 1.0]
-};
+/**************************************************/
+/* Bypass                                         */
+/**************************************************/
 
 template <int k_channels, typename TUIParams, typename TFilterParams, typename TSuperParams>
 class Bypass : public FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, BypassParameters, TSuperParams> 
