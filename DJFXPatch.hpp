@@ -36,7 +36,7 @@ class DJFXPatch : public Patch {
         Bypass<2, FilterParameters, ButterworthParameters, CompensatedParameters>* lp_bypass;
         FilterBase<2, FeedbackLine, NormalCoefficients, FilterParameters, BypassParameters>* lp_filter;
 
-        Limiter* limiter;
+        ZeroLimiter* limiter;
 
         float frame[2];
 

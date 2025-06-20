@@ -1,18 +1,18 @@
 #include "limiter.hpp"
 #include "basicmaths.h"
 
-Limiter::Limiter(float sampleRate) : sampleRate(sampleRate), envelope(0.0f), gainReduction(1.0f), makeupGain(1.0f)
+LimiterBase::LimiterBase(float sampleRate) : sampleRate(sampleRate), gainReduction(1.0f), makeupGain(1.0f)
 {
     setSampleRate(sampleRate);
 }
 
-void Limiter::setSampleRate(float sr)
+void LimiterBase::setSampleRate(float sr)
 {
     sampleRate = sr;
     setTiming(0.01f, 12.0f); // Reset timing with new sample rate
 }
 
-void Limiter::setTiming(float attackMs, float releaseMs)
+void LimiterBase::setTiming(float attackMs, float releaseMs)
 {
     // Convert milliseconds to coefficient for exponential decay
     // Formula: coeff = exp(-1 / (time_in_samples))
@@ -20,7 +20,7 @@ void Limiter::setTiming(float attackMs, float releaseMs)
     releaseCoeff = expf(-1.0f / (releaseMs * 0.001f * sampleRate + 1e-6f));
 }
 
-void Limiter::process(float input[2], float thresholdDb, float ceilingDb)
+void ZeroLimiter::process(float input[2], float thresholdDb, float ceilingDb)
 {
     // Step 1: Get input level (use max of both channels for stereo linking)
     float leftAbs = (input[0] < 0) ? -input[0] : input[0];
