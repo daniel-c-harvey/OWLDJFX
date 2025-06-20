@@ -7,7 +7,7 @@
 #include "filter.hpp"
 #include "fdecorator.hpp"
 #include "butterworth.hpp"
-#include "limiter.hpp"
+#include "zero_limiter.hpp"
 
 class DJFXPatch : public Patch {
     private:

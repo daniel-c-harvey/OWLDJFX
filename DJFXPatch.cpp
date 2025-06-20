@@ -27,7 +27,7 @@ DJFXPatch::DJFXPatch()
     lp_bypass = new Bypass<2, FilterParameters, ButterworthParameters, CompensatedParameters>(lp_compensated, lp_bypass_params);
     lp_filter = lp_bypass;
 
-    limiter = new ZeroLimiter(k_samplerate);
+    limiter = new ZeroLimiter((float)k_samplerate);
 
     registerParameter(PARAMETER_A, "HighPass");
     registerParameter(PARAMETER_B, "LowPass");
