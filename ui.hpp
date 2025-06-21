@@ -2,6 +2,7 @@
 
 struct FilterUIParameters
 {
+    float p_amount; // raw knob value
     float p_cutoff;
     float p_resonance;
 };

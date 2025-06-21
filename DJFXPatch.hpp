@@ -31,7 +31,7 @@ class DJFXPatch : public Patch {
         CompensatedParameters* lp_compensated_params;
         BypassParameters* lp_bypass_params;
 
-        BiquadLP<2, FilterUIParameters>* lp_biquad;
+        Biquad1PoleLP<2, FilterUIParameters>* lp_biquad;
         FreqCompensated<2, FilterUIParameters, FilterParameters, FilterParameters>* lp_compensated;
         Bypass<2, FilterUIParameters, FilterParameters, CompensatedParameters>* lp_bypass;
         FilterBase<2, FeedbackLine, NormalCoefficients, FilterUIParameters, BypassParameters>* lp_filter;

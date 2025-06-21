@@ -22,7 +22,7 @@ void Biqaud<k_channels, TUIParams>::prepare_parameters(const TUIParams& params)
 {
     // Direct logarithmic interpolation for smooth frequency scaling using standard math
     const float min_freq = 10.f;
-    const float max_freq = 23000.f;  // Closer to Nyquist for "open" filter
+    const float max_freq = 23000.f;  
     float log_freq = logf(min_freq) + params.p_cutoff * (logf(max_freq) - logf(min_freq));
     float raw_cutoff = expf(log_freq);
     this->params->cutoff = fminf(raw_cutoff, 0.48f * this->sample_rate);  // Allow closer to Nyquist
@@ -119,49 +119,21 @@ BiquadLP<k_channels, TUIParams>::BiquadLP(const uint32_t& p_sample_rate, FilterP
 template <int k_channels, typename TUIParams>
 NormalCoefficients BiquadLP<k_channels, TUIParams>::prepare_coefficients()
 {
-    // // Pre-warped bilinear transform - correct implementation
-    // const float w = tanf(M_PI * this->params->cutoff / this->sample_rate);
-    // const float w2 = w * w;
-    // const float cosw = (1.0f - w2) / (1.0f + w2);
-    // const float sinw = 2.0f * w / (1.0f + w2);
-    // const float alpha = sinw / (2.0f * this->params->Q);
-    
-    // // Standard RBJ lowpass with pre-warped frequency
-    // const float norm = 1.0f / (1.0f + alpha);
-    // const float b0 = (1.0f - cosw) * 0.5f * norm;
-    // const float b1 = (1.0f - cosw) * norm;
-    // const float b2 = (1.0f - cosw) * 0.5f * norm;
-    // const float a1 = -2.0f * cosw * norm;
-    // const float a2 = (1.0f - alpha) * norm;
-    
-    // NormalCoefficients coeff = {
-    //     .a1 = a1,
-    //     .a2 = a2,
-    //     .b0 = b0,
-    //     .b1 = b1,
-    //     .b2 = b2
-    // };
-
-    // return coeff;
-
-    // Pre-warped bilinear transform - same as before
+    // Pre-warped bilinear transform - correct implementation
     const float w = tanf(M_PI * this->params->cutoff / this->sample_rate);
     const float w2 = w * w;
     const float cosw = (1.0f - w2) / (1.0f + w2);
     const float sinw = 2.0f * w / (1.0f + w2);
-
-    // For 1-pole, we use a simpler approach but keep resonance influence
-    // The Q parameter can still affect the response shape near cutoff
     const float alpha = sinw / (2.0f * this->params->Q);
-
-    // 1-pole lowpass with resonance compensation
+    
+    // Standard RBJ lowpass with pre-warped frequency
     const float norm = 1.0f / (1.0f + alpha);
     const float b0 = (1.0f - cosw) * 0.5f * norm;
-    const float b1 = 0.0f;  // Remove z^-1 term for cleaner 1-pole response
-    const float b2 = 0.0f;  // Remove z^-2 term
-    const float a1 = -cosw * norm;  // Single pole location
-    const float a2 = 0.0f;  // Remove second pole
-
+    const float b1 = (1.0f - cosw) * norm;
+    const float b2 = (1.0f - cosw) * 0.5f * norm;
+    const float a1 = -2.0f * cosw * norm;
+    const float a2 = (1.0f - alpha) * norm;
+    
     NormalCoefficients coeff = {
         .a1 = a1,
         .a2 = a2,
@@ -169,5 +141,55 @@ NormalCoefficients BiquadLP<k_channels, TUIParams>::prepare_coefficients()
         .b1 = b1,
         .b2 = b2
     };
+
+    return coeff;
+}
+
+template <int k_channels, typename TUIParams>
+Biquad1PoleLP<k_channels, TUIParams>::Biquad1PoleLP(const uint32_t& p_sample_rate, FilterParameters *p_params)
+: BiquadLP<k_channels, TUIParams>(p_sample_rate, p_params) {}
+
+template <int k_channels, typename TUIParams>
+void Biquad1PoleLP<k_channels, TUIParams>::process_channel_frame(FeedbackLine& state,
+                                                                      const NormalCoefficients& coeff,
+                                                                      const float& x, 
+                                                                      float& y)
+{
+    // Stable Moog-style feedback with conservative limits
+    // Much more conservative k values for single-pole stability
+    const float k_max = 3.8f;  // Much lower max for stability
+    const float k = fminf(k_max, fmaxf(0.0f, (this->params->Q - M_SQRT1_2)));  // Conservative Q mapping
+    
+    // Conservative gain compensation
+    const float makeup_gain = 1.0f + k * 0.5f;  // Gentler compensation
+    
+    // Stable global feedback with limiting
+    float resonant_input = (x - k * feedback_saturate(state.fb * 0.8f)) * makeup_gain;
+    
+    // Process with stable resonant input
+    Biqaud<k_channels, TUIParams>::process_channel_frame(state, coeff, resonant_input, y);
+}
+
+template <int k_channels, typename TUIParams>
+NormalCoefficients Biquad1PoleLP<k_channels, TUIParams>::prepare_coefficients()
+{
+    // Correct 1-pole lowpass using bilinear transform
+    // H(s) = wc/(s + wc) -> H(z) = b0*(1+z^-1)/(1 + a1*z^-1)
+    const float w = tanf(M_PI * this->params->cutoff / this->sample_rate);
+    
+    // Bilinear transform gives both b0 and b1 coefficients
+    const float norm = 1.0f / (1.0f + w);
+    const float b0 = w * norm;     // Coefficient for x[n]
+    const float b1 = w * norm;     // Coefficient for x[n-1] (same as b0)
+    const float a1 = (w - 1.0f) * norm;  // Pole coefficient
+    
+    NormalCoefficients coeff = {
+        .a1 = a1,     // Pole coefficient  
+        .a2 = 0.0f,   // 1-pole has no second pole
+        .b0 = b0,     // Current input coefficient
+        .b1 = b1,     // Previous input coefficient  
+        .b2 = 0.0f    // 1-pole has no z^-2 numerator
+    };
+    
     return coeff;
 }

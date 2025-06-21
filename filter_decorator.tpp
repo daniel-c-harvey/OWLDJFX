@@ -83,7 +83,7 @@ template <int k_channels, typename TUIParams, typename TFilterParams, typename T
 void FreqCompensated<k_channels, TUIParams, TFilterParams, TSuperParams>::prepare_parameters(const TUIParams& params)
 {
     FilterDecorator<k_channels, FeedbackLine, NormalCoefficients, TUIParams, TFilterParams, CompensatedParameters, TSuperParams>::prepare_parameters(params);
-    this->params->vol_comp = 1.f + (params.p_cutoff * 0.24f);
+    this->params->vol_comp = 1.f + (params.p_amount * 0.44f);
 }    
 
 /**************************************************/

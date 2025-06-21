@@ -19,3 +19,7 @@ cp -rf * ../PatchSource/ 2>/dev/null || true
 # Run make command
 cd ..
 make sysex PATCHNAME="$DIR_NAME" PLATFORM=OWL1
+
+# Copy the sysex file to the deploy directory
+echo "Copying sysex file to deploy directory..."
+cp -f ./Build/patch.syx /mnt/f/Development/RebelTech/

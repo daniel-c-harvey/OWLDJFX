@@ -20,9 +20,9 @@ DJFXPatch::DJFXPatch()
 
     lp_biquad_params = new FilterParameters();
     lp_compensated_params = new CompensatedParameters();
-    lp_bypass_params = new BypassParameters(0.9f, 0.05f, BypassMode::BYPASS_ABOVE_THRESHOLD);
+    lp_bypass_params = new BypassParameters(0.95f, 0.025f, BypassMode::BYPASS_ABOVE_THRESHOLD);
 
-    lp_biquad = new BiquadLP<2, FilterUIParameters>(k_samplerate, lp_biquad_params);
+    lp_biquad = new Biquad1PoleLP<2, FilterUIParameters>(k_samplerate, lp_biquad_params);
     lp_compensated = new FreqCompensated<2, FilterUIParameters, FilterParameters, FilterParameters>(lp_biquad, lp_compensated_params);
     lp_bypass = new Bypass<2, FilterUIParameters, FilterParameters, CompensatedParameters>(lp_compensated, lp_bypass_params);
     lp_filter = lp_bypass;

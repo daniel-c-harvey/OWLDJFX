@@ -1,6 +1,6 @@
 #pragma once
 
-#include "limiter.hpp"
+#include "limiter_base.hpp"
 #include "CircularBuffer.h"
 
 class FastLimiter : public LimiterBase

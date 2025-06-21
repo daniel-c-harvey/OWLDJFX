@@ -1,4 +1,4 @@
-#include "limiter.hpp"
+#include "limiter_base.hpp"
 #include "basicmaths.h"
 
 LimiterBase::LimiterBase(float sampleRate) : sampleRate(sampleRate), gainReduction(1.0f), makeupGain(1.0f)

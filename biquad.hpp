@@ -55,4 +55,19 @@ class BiquadLP : public Biqaud<k_channels, TUIParams>
         NormalCoefficients prepare_coefficients() override;
 };
 
+template <int k_channels, typename TUIParams>
+class Biquad1PoleLP : public BiquadLP<k_channels, TUIParams>
+{
+    public:
+        Biquad1PoleLP(const uint32_t& sample_rate, FilterParameters *params);
+
+        NormalCoefficients prepare_coefficients() override;
+        
+    protected:
+        void process_channel_frame(FeedbackLine& state, 
+                                   const NormalCoefficients& coeff, 
+                                   const float& x, 
+                                   float& y) override;
+};
+
 #include "biquad.tpp"

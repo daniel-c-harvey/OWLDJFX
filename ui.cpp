@@ -50,26 +50,27 @@ static inline float H_HP_reso(float x)
 
 static inline float H_LP_cutoff(float p_value)
 {
-    return p_value * p_value * 0.30f + 0.70f;
+    return p_value * p_value * 0.35f + 0.65f;
 }
 
 static inline float H_LP_reso(float p_value)
 {
-    float cos_val = (1.f - cosf(M_PI * 2.f * powf(p_value, 0.42f))) / 2.f;
-    return cos_val * cos_val * 2.f;
+    float cos_val = M_SQRT1_2 - cosf(M_PI * 2.f * powf(p_value, 0.82f)) / 4.f;
+    return cos_val * cos_val * 1.61f;
 }
 
 void UserParameters::setHP(float p_value)
 {
+    hp_params.p_amount = p_value;
     hp_params.p_cutoff = H_HP_cutoff(p_value);
     hp_params.p_resonance = H_HP_reso(p_value);
 }
 
 void UserParameters::setLP(float p_value)
 {
-    float p_value_reversed = 1.f - p_value;
-    lp_params.p_cutoff = H_LP_cutoff(p_value_reversed);
-    lp_params.p_resonance = H_LP_reso(p_value_reversed);
+    lp_params.p_amount = p_value;
+    lp_params.p_cutoff = H_LP_cutoff(1.f - p_value);
+    lp_params.p_resonance = H_LP_reso(p_value);
 }
 
 FilterUIParameters UserParameters::getHPParams()
