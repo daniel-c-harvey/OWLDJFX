@@ -1,6 +1,6 @@
 #pragma once
 
-struct FilterParameters
+struct FilterUIParameters
 {
     float p_cutoff;
     float p_resonance;
@@ -12,11 +12,11 @@ class UserParameters
         void setHP(float);
         void setLP(float);
 
-        FilterParameters getHPParams();
-        FilterParameters getLPParams();
+        FilterUIParameters getHPParams();
+        FilterUIParameters getLPParams();
 
     protected:
-        FilterParameters hp_params;
-        FilterParameters lp_params;
+        FilterUIParameters hp_params;
+        FilterUIParameters lp_params;
 };
 

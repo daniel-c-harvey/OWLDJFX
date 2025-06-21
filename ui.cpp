@@ -72,12 +72,12 @@ void UserParameters::setLP(float p_value)
     lp_params.p_resonance = H_LP_reso(p_value_reversed);
 }
 
-FilterParameters UserParameters::getHPParams()
+FilterUIParameters UserParameters::getHPParams()
 {
     return hp_params;
 }
 
-FilterParameters UserParameters::getLPParams()
+FilterUIParameters UserParameters::getLPParams()
 {
     return lp_params;
 }
