@@ -27,7 +27,7 @@ DJFXPatch::DJFXPatch()
     lp_bypass = new Bypass<2, FilterParameters, ButterworthParameters, CompensatedParameters>(lp_compensated, lp_bypass_params);
     lp_filter = lp_bypass;
 
-    limiter = new ZeroLimiter((float)k_samplerate);
+    limiter = new FastLimiter(k_samplerate, 0.5f);
 
     registerParameter(PARAMETER_A, "HighPass");
     registerParameter(PARAMETER_B, "LowPass");
@@ -81,7 +81,7 @@ void DJFXPatch::processAudio(AudioBuffer &buffer)
         hp_filter->process_frame(hp_coeff, frame, frame);
         lp_filter->process_frame(lp_coeff, frame, frame);
 
-        limiter->process(frame, thresholdDb);
+        limiter->process(frame, thresholdDb, 0.1f);
 
         left[frame_index] = frame[0];
         right[frame_index] = frame[1];

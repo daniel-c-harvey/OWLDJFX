@@ -7,7 +7,7 @@
 #include "filter.hpp"
 #include "fdecorator.hpp"
 #include "butterworth.hpp"
-#include "zero_limiter.hpp"
+#include "fast_limiter.hpp"
 
 class DJFXPatch : public Patch {
     private:
@@ -36,7 +36,7 @@ class DJFXPatch : public Patch {
         Bypass<2, FilterParameters, ButterworthParameters, CompensatedParameters>* lp_bypass;
         FilterBase<2, FeedbackLine, NormalCoefficients, FilterParameters, BypassParameters>* lp_filter;
 
-        ZeroLimiter* limiter;
+        FastLimiter* limiter;
 
         float frame[2];
 
