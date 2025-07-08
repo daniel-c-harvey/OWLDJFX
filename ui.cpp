@@ -22,7 +22,7 @@ static const float bands[k_crossbands][4] = {
 
 static inline float H_HP_cutoff(float p_value)
 {
-    return powf(p_value, 0.62f) * 0.66f;
+    return powf(p_value, 0.77f) * 0.66f;
 }
 
 /// @brief Tunable logistic function (sigmoid)
